@@ -5,6 +5,11 @@
 @section('content')
     @php
         $komponen = $room->costComponents();
+        $roomStatuses = [
+            'available' => ['Tersedia', 'success'],
+            'occupied' => ['Terisi', 'warning'],
+            'maintenance' => ['Perawatan', 'destructive'],
+        ];
     @endphp
 
     <div class="mx-auto max-w-6xl space-y-6">
@@ -19,7 +24,7 @@
             </div>
         </div>
 
-        <div class="grid gap-4 md:grid-cols-3">
+        <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <x-card>
                 <x-card-header>
                     <x-card-title class="text-base">Harga Dasar</x-card-title>
@@ -50,6 +55,17 @@
                 </x-card-header>
                 <x-card-content class="pb-6">
                     <p class="text-xl font-semibold">{{ $room->base_capacity }} orang</p>
+                </x-card-content>
+            </x-card>
+
+            <x-card>
+                <x-card-header>
+                    <x-card-title class="text-base">Status Kamar</x-card-title>
+                </x-card-header>
+                <x-card-content class="pb-6">
+                    <x-badge variant="{{ $roomStatuses[$room->status][1] ?? 'outline' }}">
+                        {{ $roomStatuses[$room->status][0] ?? $room->status }}
+                    </x-badge>
                 </x-card-content>
             </x-card>
         </div>

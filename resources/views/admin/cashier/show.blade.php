@@ -163,7 +163,11 @@
                     </x-card-header>
                     <x-card-content class="pb-6">
                         @if ($reservation->remainingAmount() <= 0)
-                            <x-alert type="success">Tagihan sudah lunas.</x-alert>
+                            @if ($errors->any())
+                                <x-alert type="destructive">{{ $errors->first() }}</x-alert>
+                            @else
+                                <x-alert type="success">Tagihan sudah lunas.</x-alert>
+                            @endif
                         @else
                             <form method="POST" action="{{ route('cashier.pay', $reservation) }}" enctype="multipart/form-data"
                                 class="space-y-4" x-data="{ method: '{{ old('payment_method', 'cash') }}' }">

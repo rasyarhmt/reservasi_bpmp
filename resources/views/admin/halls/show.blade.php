@@ -24,6 +24,12 @@
             'Power Amplifier' => 139,
             'Video Monitor S/ UH' => 146,
         ];
+
+        $hallStatuses = [
+            'available' => ['Tersedia', 'success'],
+            'in_use' => ['Dipakai', 'warning'],
+            'maintenance' => ['Perawatan', 'destructive'],
+        ];
     @endphp
 
     <div class="mx-auto max-w-6xl space-y-6">
@@ -38,7 +44,7 @@
             </div>
         </div>
 
-        <div class="grid gap-4 md:grid-cols-3">
+        <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <x-card>
                 <x-card-header>
                     <x-card-title class="text-base">Harga Sewa Per Hari</x-card-title>
@@ -72,6 +78,17 @@
                 </x-card-header>
                 <x-card-content class="pb-6">
                     <p class="text-xl font-semibold">{{ $hall->capacity }} orang</p>
+                </x-card-content>
+            </x-card>
+
+            <x-card>
+                <x-card-header>
+                    <x-card-title class="text-base">Status Aula</x-card-title>
+                </x-card-header>
+                <x-card-content class="pb-6">
+                    <x-badge variant="{{ $hallStatuses[$hall->status][1] ?? 'outline' }}">
+                        {{ $hallStatuses[$hall->status][0] ?? $hall->status }}
+                    </x-badge>
                 </x-card-content>
             </x-card>
         </div>
