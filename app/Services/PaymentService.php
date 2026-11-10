@@ -21,6 +21,12 @@ class PaymentService
         $amount = (float) $data['amount'];
         $remaining = $reservation->remainingAmount();
 
+        if ($remaining <= 0) {
+            throw ValidationException::withMessages([
+                'amount' => 'Pembayaran ditolak: tidak ada sisa tagihan pada reservasi ini.',
+            ]);
+        }
+
         // Sisa tagihan bisa pecahan sen, jadi nominal dibulatkan ke atas
         // supaya pelunasan bisa dibayar penuh dalam satu kali transaksi.
         $maxAmount = (float) ceil($remaining);
