@@ -39,7 +39,9 @@ class CheckoutService
     }
 
     /**
-     * Jam keterlambatan = ceil kelebihan waktu setelah batas 12:00 + toleransi 15 menit.
+     * Jam keterlambatan = ceil kelebihan waktu dari jadwal check-out.
+     * Toleransi 15 menit hanya membebaskan denda; setelah itu seluruh
+     * durasi keterlambatan dihitung dan dibulatkan ke atas per jam.
      */
     public function calculateLateHours(Reservation $reservation, Carbon $actualTime): int
     {
@@ -51,7 +53,7 @@ class CheckoutService
             return 0;
         }
 
-        return (int) ceil($graceEnd->diffInSeconds($actualTime) / 3600);
+        return (int) ceil($scheduled->diffInSeconds($actualTime) / 3600);
     }
 
     /**
