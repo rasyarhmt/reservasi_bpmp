@@ -32,9 +32,13 @@ AGENTS.md
 GUIDEBOOK.md
 ngrok.yml
 spesifikasi_sistem_reservasi_penginapan.md
+<<<<<<< Updated upstream
 .claude/
 .agents/
 .mcp.json
 boost.json
 CLAUDE.md
 opencode.json
+=======
+wa-service/.pm2/
+>>>>>>> Stashed changes
