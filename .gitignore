@@ -32,3 +32,9 @@ AGENTS.md
 GUIDEBOOK.md
 ngrok.yml
 spesifikasi_sistem_reservasi_penginapan.md
+.claude/
+.agents/
+.mcp.json
+boost.json
+CLAUDE.md
+opencode.json
