@@ -43,20 +43,21 @@ class HallController extends Controller
         ]);
 
         $components = collect($data['cost_components'])
-            ->mapWithKeys(fn(array $component) => [
+            ->mapWithKeys(fn (array $component) => [
                 trim($component['label']) => round((float) $component['amount'], 2),
             ])
             ->all();
 
-        $basePrice = round(array_sum($components), 2);
+        $dailyPrice = round(array_sum($components), 2);
+        $hourlyPrice = round($dailyPrice / Hall::OPERATIONAL_HOURS, 2);
 
         $hall->update([
             'hall_name' => $data['hall_name'],
             'capacity' => $data['capacity'],
             'status' => $data['status'],
             'cost_components' => $components,
-            'base_price' => $basePrice,
-            'price_per_hour' => round($basePrice / Hall::OPERATIONAL_HOURS, 2),
+            'base_price' => round($hourlyPrice * Hall::OPERATIONAL_HOURS, 2),
+            'price_per_hour' => $hourlyPrice,
         ]);
 
         return redirect()

@@ -56,12 +56,12 @@ class BookingService
     }
 
     /**
-     * Buat reservasi sewa aula untuk satu tanggal. Pemakaian aula mengikuti
-     * jam operasional (08:00-16:00) dan harganya adalah harga dasar per hari.
+     * Buat reservasi sewa aula untuk satu tanggal. Mitra menyewakan aula per
+     * hari (08:00-16:00), sehingga total = tarif dasar per jam x 8 jam.
      *
      * Batas check-out = jam selesai operasional supaya tidak kena denda
      * keterlambatan saat di-check-out tepat waktu. Snapshot tarif item diisi
-     * tarif denda per jam karena itu satu-satunya harga satuan aula.
+     * tarif per jam karena itu harga satuan dasar aula (juga dipakai denda).
      *
      * @param  array<string, mixed>  $data
      *
@@ -82,13 +82,13 @@ class BookingService
         $reservation = $this->newReservation($customer, $data['payment_scheme'], $subtotal, [
             'check_in_date' => $date->toDateString(),
             'check_out_date' => $date->toDateString(),
-            'scheduled_checkout_time' => Hall::OPERATIONAL_END . ':00',
+            'scheduled_checkout_time' => Hall::OPERATIONAL_END.':00',
         ], $this->metaFrom($data), $downPayment);
 
         $reservation->items()->create([
             'item_type' => 'hall',
             'hall_id' => $hall->id,
-            'unit_price_snapshot' => $hall->lateChargeRate(),
+            'unit_price_snapshot' => $hall->hourlyRate(),
             'cost_components' => $hall->costComponents(),
             'hall_start_time' => $start,
             'hall_end_time' => $end,
@@ -139,7 +139,7 @@ class BookingService
 
         if ($amount < Reservation::MIN_DOWN_PAYMENT) {
             throw ValidationException::withMessages([
-                'down_payment_amount' => 'Nominal DP minimal Rp' . number_format(Reservation::MIN_DOWN_PAYMENT, 0, ',', '.') . '.',
+                'down_payment_amount' => 'Nominal DP minimal Rp'.number_format(Reservation::MIN_DOWN_PAYMENT, 0, ',', '.').'.',
             ]);
         }
 
@@ -167,7 +167,7 @@ class BookingService
      */
     private function notifyCustomer(Reservation $reservation): void
     {
-        if (!config('whatsapp.enabled')) {
+        if (! config('whatsapp.enabled')) {
             return;
         }
 
@@ -186,7 +186,7 @@ class BookingService
             ->where('status', '!=', 'cancelled')
             ->where('check_in_date', '<', $checkOut->toDateString())
             ->where('check_out_date', '>', $checkIn->toDateString())
-            ->whereHas('items', fn($query) => $query->where('room_id', $room->id))
+            ->whereHas('items', fn ($query) => $query->where('room_id', $room->id))
             ->exists();
 
         if ($hasConflict) {
@@ -208,7 +208,7 @@ class BookingService
             ->where('hall_id', $hall->id)
             ->where('hall_start_time', '<', $end)
             ->where('hall_end_time', '>', $start)
-            ->whereHas('reservation', fn($query) => $query->where('status', '!=', 'cancelled'))
+            ->whereHas('reservation', fn ($query) => $query->where('status', '!=', 'cancelled'))
             ->exists();
 
         if ($hasConflict) {
@@ -221,7 +221,7 @@ class BookingService
     private function generateBookingCode(): string
     {
         do {
-            $code = 'BK' . now()->format('ymd') . strtoupper(Str::random(6));
+            $code = 'BK'.now()->format('ymd').strtoupper(Str::random(6));
         } while (Reservation::where('booking_code', $code)->exists());
 
         return $code;

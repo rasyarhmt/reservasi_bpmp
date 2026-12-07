@@ -6,7 +6,7 @@ const rupiah = (amount) =>
  *
  * Menggunakan formula yang sama dengan app/Services/BookingService.php:
  *   kamar -> (harga dasar + tarif tambahan) x jumlah malam
- *   aula  -> tarif per hari (satu tanggal, 08:00-16:00)
+ *   aula  -> tarif per jam x 8 jam operasional (sewa per hari, 08:00-16:00)
  */
 export function landingCalculator(payload) {
     return {
@@ -62,16 +62,24 @@ export function landingCalculator(payload) {
             return this.roomBaseTotal + this.roomExtraTotal;
         },
 
+        get hourlyRate() {
+            return Number(this.hall?.hourly_rate ?? 0);
+        },
+
+        get hallHours() {
+            return Number(this.hall?.hours ?? 8);
+        },
+
         get hallTotal() {
-            return this.dailyRate;
+            return this.hourlyRate * this.hallHours;
         },
 
         get dailyRate() {
-            return Number(this.hall?.daily_rate ?? 0);
+            return this.hallTotal;
         },
 
         get total() {
-            return this.mode === 'room' ? this.roomTotal : this.dailyRate;
+            return this.mode === 'room' ? this.roomTotal : this.hallTotal;
         },
 
         get isValid() {

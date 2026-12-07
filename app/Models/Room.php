@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -82,6 +82,27 @@ class Room extends Model
     }
 
     /**
+     * Selaraskan status kamar dengan reservasi yang sedang inap.
+     * Status maintenance tidak pernah ditimpa otomatis.
+     */
+    public function syncOperationalStatus(): void
+    {
+        if ($this->status === 'maintenance') {
+            return;
+        }
+
+        $isOccupied = $this->reservations()
+            ->where('reservations.status', 'checked_in')
+            ->exists();
+
+        $status = $isOccupied ? 'occupied' : 'available';
+
+        if ($this->status !== $status) {
+            $this->update(['status' => $status]);
+        }
+    }
+
+    /**
      * Kamar yang layak dipesan. Secara bawaan hanya menyaring kamar yang
      * sedang dalam perawatan; ketersediaan tanggal dicek terpisah lewat
      * scopeAvailableBetween() agar reservasi pada tanggal lain tidak
@@ -99,7 +120,7 @@ class Room extends Model
      */
     public function scopeAvailableBetween(Builder $query, string $checkIn, string $checkOut): Builder
     {
-        return $query->whereDoesntHave('reservations', fn(Builder $reservation) => $reservation
+        return $query->whereDoesntHave('reservations', fn (Builder $reservation) => $reservation
             ->where('status', '!=', 'cancelled')
             ->where('check_in_date', '<', $checkOut)
             ->where('check_out_date', '>', $checkIn));

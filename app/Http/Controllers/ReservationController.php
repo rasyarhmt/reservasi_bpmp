@@ -19,8 +19,7 @@ class ReservationController extends Controller
     public function __construct(
         private readonly BookingService $bookingService,
         private readonly PaymentService $paymentService,
-    ) {
-    }
+    ) {}
 
     /**
      * Halaman pilihan: reservasi kamar atau aula.
@@ -36,7 +35,7 @@ class ReservationController extends Controller
 
         $selectedRoomId = (int) $request->integer('room');
 
-        if (!$rooms->contains('id', $selectedRoomId)) {
+        if (! $rooms->contains('id', $selectedRoomId)) {
             $selectedRoomId = '';
         }
 
@@ -53,7 +52,7 @@ class ReservationController extends Controller
                     'down_payment_amount' => old('down_payment_amount', ''),
                     'payment_method' => old('payment_method', 'bank_transfer'),
                 ],
-                'rooms' => $rooms->map(fn(Room $room) => [
+                'rooms' => $rooms->map(fn (Room $room) => [
                     'id' => $room->id,
                     'base_price' => (float) $room->base_price,
                     'extra_person_rate' => (float) $room->extra_person_rate,
@@ -95,7 +94,7 @@ class ReservationController extends Controller
 
         $selectedHallId = (int) $request->integer('hall');
 
-        if (!$halls->contains('id', $selectedHallId)) {
+        if (! $halls->contains('id', $selectedHallId)) {
             // Penginapan hanya punya satu aula, jadi langsung terisi otomatis.
             $selectedHallId = $halls->count() === 1 ? (int) $halls->first()->id : '';
         }
@@ -113,8 +112,10 @@ class ReservationController extends Controller
                     'down_payment_amount' => old('down_payment_amount', ''),
                     'payment_method' => old('payment_method', 'bank_transfer'),
                 ],
-                'halls' => $halls->map(fn(Hall $hall) => [
+                'halls' => $halls->map(fn (Hall $hall) => [
                     'id' => $hall->id,
+                    'hourly_rate' => $hall->hourlyRate(),
+                    'hours' => Hall::OPERATIONAL_HOURS,
                     'daily_rate' => $hall->dailyRate(),
                 ])->values(),
                 'minDownPayment' => Reservation::MIN_DOWN_PAYMENT,
@@ -132,16 +133,16 @@ class ReservationController extends Controller
             'room_id' => ['required', 'exists:rooms,id'],
             'check_in_date' => ['required', 'date', 'after_or_equal:today'],
             'check_out_date' => ['required', 'date', 'after:check_in_date'],
-            'guest_count' => ['required', 'integer', 'min:1', 'max:' . $maxGuests],
+            'guest_count' => ['required', 'integer', 'min:1', 'max:'.$maxGuests],
             'payment_scheme' => ['required', 'in:dp,lunas'],
-            'down_payment_amount' => ['exclude_unless:payment_scheme,dp', 'required_if:payment_scheme,dp', 'numeric', 'min:' . Reservation::MIN_DOWN_PAYMENT],
+            'down_payment_amount' => ['exclude_unless:payment_scheme,dp', 'required_if:payment_scheme,dp', 'numeric', 'min:'.Reservation::MIN_DOWN_PAYMENT],
             'payment_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
         ], [
             'check_in_date.after_or_equal' => 'Tanggal check-in tidak boleh sebelum hari ini.',
             'check_out_date.after' => 'Tanggal check-out harus setelah tanggal check-in.',
             'guest_count.max' => "Maksimal {$maxGuests} orang per kamar (ekstra paling banyak 1 orang).",
             'down_payment_amount.required_if' => 'Nominal DP wajib diisi untuk skema DP.',
-            'down_payment_amount.min' => 'Nominal DP minimal Rp' . number_format(Reservation::MIN_DOWN_PAYMENT, 0, ',', '.') . '.',
+            'down_payment_amount.min' => 'Nominal DP minimal Rp'.number_format(Reservation::MIN_DOWN_PAYMENT, 0, ',', '.').'.',
             'payment_proof.required' => 'Unggah bukti transfer pembayaran.',
             'payment_proof.mimes' => 'Bukti transfer harus berupa gambar (JPG/PNG) atau PDF.',
         ]);
@@ -167,12 +168,12 @@ class ReservationController extends Controller
             'hall_id' => ['required', 'exists:halls,id'],
             'hall_date' => ['required', 'date', 'after_or_equal:today'],
             'payment_scheme' => ['required', 'in:dp,lunas'],
-            'down_payment_amount' => ['exclude_unless:payment_scheme,dp', 'required_if:payment_scheme,dp', 'numeric', 'min:' . Reservation::MIN_DOWN_PAYMENT],
+            'down_payment_amount' => ['exclude_unless:payment_scheme,dp', 'required_if:payment_scheme,dp', 'numeric', 'min:'.Reservation::MIN_DOWN_PAYMENT],
             'payment_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
         ], [
             'hall_date.after_or_equal' => 'Tanggal reservasi aula tidak boleh sebelum hari ini.',
             'down_payment_amount.required_if' => 'Nominal DP wajib diisi untuk skema DP.',
-            'down_payment_amount.min' => 'Nominal DP minimal Rp' . number_format(Reservation::MIN_DOWN_PAYMENT, 0, ',', '.') . '.',
+            'down_payment_amount.min' => 'Nominal DP minimal Rp'.number_format(Reservation::MIN_DOWN_PAYMENT, 0, ',', '.').'.',
             'payment_proof.required' => 'Unggah bukti transfer pembayaran.',
             'payment_proof.mimes' => 'Bukti transfer harus berupa gambar (JPG/PNG) atau PDF.',
         ]);
@@ -200,7 +201,7 @@ class ReservationController extends Controller
 
         $query = ReservationItem::query()
             ->where('item_type', 'hall')
-            ->whereHas('reservation', fn($q) => $q->where('status', '!=', 'cancelled'))
+            ->whereHas('reservation', fn ($q) => $q->where('status', '!=', 'cancelled'))
             ->whereNotNull('hall_start_time');
 
         if ($hallId) {
@@ -210,7 +211,7 @@ class ReservationController extends Controller
         $dates = $query
             ->whereBetween('hall_start_time', [$from, $to])
             ->get()
-            ->map(fn(ReservationItem $item) => $item->hall_start_time?->toDateString())
+            ->map(fn (ReservationItem $item) => $item->hall_start_time?->toDateString())
             ->filter()
             ->unique()
             ->sort()
@@ -226,7 +227,7 @@ class ReservationController extends Controller
             : (float) $reservation->total_amount;
 
         $label = ($reservation->payment_scheme === 'dp' ? 'DP ' : 'Pelunasan ')
-            . ($paymentMethod === 'cash' ? 'tunai' : 'transfer') . ' pelanggan';
+            .($paymentMethod === 'cash' ? 'tunai' : 'transfer').' pelanggan';
 
         $this->paymentService->record($reservation, [
             'amount' => $amount,
@@ -267,7 +268,7 @@ class ReservationController extends Controller
      */
     public function show(Request $request, Reservation $reservation): View
     {
-        if (!$request->user()->isAdmin() && $reservation->customer_id !== $request->user()->id) {
+        if (! $request->user()->isAdmin() && $reservation->customer_id !== $request->user()->id) {
             abort(403);
         }
 

@@ -18,6 +18,12 @@ class PaymentService
      */
     public function record(Reservation $reservation, array $data, ?User $staff): PaymentTransaction
     {
+        if ($reservation->status === 'cancelled') {
+            throw ValidationException::withMessages([
+                'amount' => 'Pembayaran ditolak: reservasi sudah dibatalkan.',
+            ]);
+        }
+
         $amount = (float) $data['amount'];
         $remaining = $reservation->remainingAmount();
 

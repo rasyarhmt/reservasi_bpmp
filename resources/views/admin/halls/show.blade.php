@@ -47,11 +47,15 @@
         <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <x-card>
                 <x-card-header>
-                    <x-card-title class="text-base">Harga Sewa Per Hari</x-card-title>
+                    <x-card-title class="text-base">Harga Sewa Per Jam</x-card-title>
                 </x-card-header>
                 <x-card-content class="pb-6">
                     <p class="text-xl font-semibold">
-                        Rp{{ number_format($hall->base_price, 2, ',', '.') }}
+                        Rp{{ number_format($hall->hourlyRate(), 2, ',', '.') }}
+                    </p>
+                    <p class="text-xs text-muted-foreground">
+                        Total per hari ({{ $hall->operational_hours }} jam):
+                        Rp{{ number_format($hall->dailyRate(), 2, ',', '.') }}
                     </p>
                 </x-card-content>
             </x-card>
@@ -66,7 +70,8 @@
                         <span class="text-sm font-normal text-muted-foreground">WITA</span>
                     </p>
                     <p class="text-xs text-muted-foreground">
-                        {{ $hall->operational_hours }} jam per hari. Denda keterlambatan
+                        {{ $hall->operational_hours }} jam per hari. Total per hari = tarif per jam ×
+                        {{ $hall->operational_hours }} jam. Denda keterlambatan
                         Rp{{ number_format($hall->lateChargeRate(), 2, ',', '.') }}/jam.
                     </p>
                 </x-card-content>

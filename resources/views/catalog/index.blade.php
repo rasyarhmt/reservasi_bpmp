@@ -216,10 +216,14 @@
                                 <span class="font-medium">{{ $hall->capacity }} orang</span>
                             </div>
                             <div class="flex items-center justify-between text-sm">
-                                <span class="text-muted-foreground">Tarif / Hari</span>
+                                <span class="text-muted-foreground">Tarif / Jam</span>
+                                <span class="font-semibold">Rp{{ number_format($hall->hourlyRate(), 2, ',', '.') }}</span>
+                            </div>
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-muted-foreground">Total / Hari (8 jam)</span>
                                 <span class="font-semibold">Rp{{ number_format($hall->dailyRate(), 2, ',', '.') }}</span>
                             </div>
-                            <p class="text-xs text-muted-foreground">{{ $hall->operational_start }}–{{ $hall->operational_end }} WITA · denda Rp{{ number_format($hall->lateChargeRate(), 2, ',', '.') }}/jam</p>
+                            <p class="text-xs text-muted-foreground">{{ $hall->operational_start }}–{{ $hall->operational_end }} WITA · sewa per hari · denda Rp{{ number_format($hall->lateChargeRate(), 2, ',', '.') }}/jam</p>
                         </x-card-content>
                         <x-card-footer>
                             @if ($isAdmin)

@@ -33,7 +33,7 @@ class CheckoutService
         ]);
 
         $reservation->update(['status' => 'checked_out']);
-        $this->updateRoomStatus($reservation, 'available');
+        $reservation->syncFacilityStatuses();
 
         return $log;
     }
@@ -49,7 +49,7 @@ class CheckoutService
             ->setTimeFromTimeString($reservation->scheduled_checkout_time);
         $graceEnd = $scheduled->copy()->addMinutes(CheckoutLog::GRACE_MINUTES);
 
-        if (!$actualTime->greaterThan($graceEnd)) {
+        if (! $actualTime->greaterThan($graceEnd)) {
             return 0;
         }
 
@@ -80,12 +80,5 @@ class CheckoutService
         }
 
         return 0.0;
-    }
-
-    private function updateRoomStatus(Reservation $reservation, string $status): void
-    {
-        $reservation->items()
-            ->where('item_type', 'room')
-            ->each(fn($item) => $item->room?->update(['status' => $status]));
     }
 }

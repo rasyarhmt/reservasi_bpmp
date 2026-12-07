@@ -38,13 +38,13 @@
                     <x-card-header>
                         <x-card-title class="text-base">Aula</x-card-title>
                         <x-card-description>
-                            Sewa aula untuk acara Anda. Tarif dihitung per jam.
+                            Sewa aula untuk acara Anda. Tarif dasar per jam, disewakan per hari.
                         </x-card-description>
                     </x-card-header>
                     <x-card-content class="pb-6 text-sm text-muted-foreground">
                         <ul class="list-inside list-disc space-y-1">
-                            <li>Jadwal mulai & selesai sewa</li>
-                            <li>Durasi otomatis × tarif per jam</li>
+                            <li>Jadwal 08:00–16:00 (sewa per hari)</li>
+                            <li>Total = tarif per jam × 8 jam operasional</li>
                             <li>Skema DP atau lunas</li>
                         </ul>
                         <span class="mt-4 inline-block font-medium text-foreground">

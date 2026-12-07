@@ -56,6 +56,8 @@ class HomeController extends Controller
                     'id' => $hall->id,
                     'label' => $hall->hall_name,
                     'capacity' => (int) $hall->capacity,
+                    'hourly_rate' => (float) $hall->hourlyRate(),
+                    'hours' => Hall::OPERATIONAL_HOURS,
                     'daily_rate' => (float) $hall->dailyRate(),
                 ])->values(),
             ]),
@@ -73,6 +75,7 @@ class HomeController extends Controller
         $basePrice = (float) ($room?->base_price ?? 0);
         $extraRate = (float) ($room?->extra_person_rate ?? 0);
         $hallPrice = (float) ($hall?->dailyRate() ?? 0);
+        $hallHourly = (float) ($hall?->hourlyRate() ?? 0);
 
         return [
             'nights' => 1,
@@ -81,6 +84,8 @@ class HomeController extends Controller
             'baseTotal' => $this->rupiah($basePrice),
             'extraTotal' => $this->rupiah(0),
             'extraPersonRate' => $this->rupiah($extraRate),
+            'hallHourly' => $this->rupiah($hallHourly),
+            'hallHours' => $hall?->operational_hours ?? Hall::OPERATIONAL_HOURS,
             'hallTotal' => $this->rupiah($hallPrice),
             'roomTotal' => $this->rupiah($basePrice),
         ];

@@ -23,8 +23,7 @@ class WalkInBookingController extends Controller
     public function __construct(
         private readonly BookingService $bookingService,
         private readonly PaymentService $paymentService,
-    ) {
-    }
+    ) {}
 
     public function chooser(): View
     {
@@ -37,7 +36,7 @@ class WalkInBookingController extends Controller
 
         $selectedRoomId = (int) $request->integer('room');
 
-        if (!$rooms->contains('id', $selectedRoomId)) {
+        if (! $rooms->contains('id', $selectedRoomId)) {
             $selectedRoomId = '';
         }
 
@@ -54,7 +53,7 @@ class WalkInBookingController extends Controller
                     'down_payment_amount' => old('down_payment_amount', ''),
                     'payment_method' => old('payment_method', 'cash'),
                 ],
-                'rooms' => $rooms->map(fn(Room $room) => [
+                'rooms' => $rooms->map(fn (Room $room) => [
                     'id' => $room->id,
                     'base_price' => (float) $room->base_price,
                     'extra_person_rate' => (float) $room->extra_person_rate,
@@ -97,7 +96,7 @@ class WalkInBookingController extends Controller
 
         $selectedHallId = (int) $request->integer('hall');
 
-        if (!$halls->contains('id', $selectedHallId)) {
+        if (! $halls->contains('id', $selectedHallId)) {
             // Penginapan hanya punya satu aula, jadi langsung terisi otomatis.
             $selectedHallId = $halls->count() === 1 ? (int) $halls->first()->id : '';
         }
@@ -115,8 +114,10 @@ class WalkInBookingController extends Controller
                     'down_payment_amount' => old('down_payment_amount', ''),
                     'payment_method' => old('payment_method', 'cash'),
                 ],
-                'halls' => $halls->map(fn(Hall $hall) => [
+                'halls' => $halls->map(fn (Hall $hall) => [
                     'id' => $hall->id,
+                    'hourly_rate' => $hall->hourlyRate(),
+                    'hours' => Hall::OPERATIONAL_HOURS,
                     'daily_rate' => $hall->dailyRate(),
                 ])->values(),
                 'minDownPayment' => Reservation::MIN_DOWN_PAYMENT,
@@ -134,19 +135,20 @@ class WalkInBookingController extends Controller
             'room_id' => ['required', 'exists:rooms,id'],
             'check_in_date' => ['required', 'date', 'after_or_equal:today'],
             'check_out_date' => ['required', 'date', 'after:check_in_date'],
-            'guest_count' => ['required', 'integer', 'min:1', 'max:' . $maxGuests],
+            'guest_count' => ['required', 'integer', 'min:1', 'max:'.$maxGuests],
             'customer_name' => ['required', 'string', 'max:100'],
-            'customer_phone' => ['nullable', 'string', 'max:30'],
+            'customer_phone' => ['required', 'string', 'max:30'],
             'payment_scheme' => ['required', 'in:dp,lunas'],
-            'down_payment_amount' => ['exclude_unless:payment_scheme,dp', 'required_if:payment_scheme,dp', 'numeric', 'min:' . Reservation::MIN_DOWN_PAYMENT],
+            'down_payment_amount' => ['exclude_unless:payment_scheme,dp', 'required_if:payment_scheme,dp', 'numeric', 'min:'.Reservation::MIN_DOWN_PAYMENT],
             'payment_method' => ['required', 'in:cash,bank_transfer'],
             'payment_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048', 'required_if:payment_method,bank_transfer'],
         ], [
             'check_in_date.after_or_equal' => 'Tanggal check-in tidak boleh sebelum hari ini.',
             'check_out_date.after' => 'Tanggal check-out harus setelah tanggal check-in.',
             'guest_count.max' => "Maksimal {$maxGuests} orang per kamar (ekstra paling banyak 1 orang).",
+            'customer_phone.required' => 'No. HP pelanggan wajib diisi.',
             'down_payment_amount.required_if' => 'Nominal DP wajib diisi untuk skema DP.',
-            'down_payment_amount.min' => 'Nominal DP minimal Rp' . number_format(Reservation::MIN_DOWN_PAYMENT, 0, ',', '.') . '.',
+            'down_payment_amount.min' => 'Nominal DP minimal Rp'.number_format(Reservation::MIN_DOWN_PAYMENT, 0, ',', '.').'.',
             'payment_proof.mimes' => 'Bukti transfer harus berupa gambar (JPG/PNG) atau PDF.',
             'payment_proof.required_if' => 'Unggah bukti transfer pembayaran.',
         ]);
@@ -171,16 +173,17 @@ class WalkInBookingController extends Controller
             'hall_id' => ['required', 'exists:halls,id'],
             'hall_date' => ['required', 'date', 'after_or_equal:today'],
             'customer_name' => ['required', 'string', 'max:100'],
-            'customer_phone' => ['nullable', 'string', 'max:30'],
+            'customer_phone' => ['required', 'string', 'max:30'],
             'payment_scheme' => ['required', 'in:dp,lunas'],
-            'down_payment_amount' => ['exclude_unless:payment_scheme,dp', 'required_if:payment_scheme,dp', 'numeric', 'min:' . Reservation::MIN_DOWN_PAYMENT],
+            'down_payment_amount' => ['exclude_unless:payment_scheme,dp', 'required_if:payment_scheme,dp', 'numeric', 'min:'.Reservation::MIN_DOWN_PAYMENT],
             'payment_method' => ['required', 'in:cash,bank_transfer'],
             'payment_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048', 'required_if:payment_method,bank_transfer'],
         ], [
             'hall_date.after_or_equal' => 'Tanggal reservasi aula tidak boleh sebelum hari ini.',
             'customer_name.required' => 'Nama pelanggan wajib diisi.',
+            'customer_phone.required' => 'No. HP pelanggan wajib diisi.',
             'down_payment_amount.required_if' => 'Nominal DP wajib diisi untuk skema DP.',
-            'down_payment_amount.min' => 'Nominal DP minimal Rp' . number_format(Reservation::MIN_DOWN_PAYMENT, 0, ',', '.') . '.',
+            'down_payment_amount.min' => 'Nominal DP minimal Rp'.number_format(Reservation::MIN_DOWN_PAYMENT, 0, ',', '.').'.',
             'payment_proof.required_if' => 'Unggah bukti transfer pembayaran.',
             'payment_proof.mimes' => 'Bukti transfer harus berupa gambar (JPG/PNG) atau PDF.',
         ]);
@@ -207,7 +210,7 @@ class WalkInBookingController extends Controller
 
         $query = ReservationItem::query()
             ->where('item_type', 'hall')
-            ->whereHas('reservation', fn($q) => $q->where('status', '!=', 'cancelled'))
+            ->whereHas('reservation', fn ($q) => $q->where('status', '!=', 'cancelled'))
             ->whereNotNull('hall_start_time');
 
         if ($hallId) {
@@ -217,7 +220,7 @@ class WalkInBookingController extends Controller
         $dates = $query
             ->whereBetween('hall_start_time', [$from, $to])
             ->get()
-            ->map(fn(ReservationItem $item) => $item->hall_start_time?->toDateString())
+            ->map(fn (ReservationItem $item) => $item->hall_start_time?->toDateString())
             ->filter()
             ->unique()
             ->sort()

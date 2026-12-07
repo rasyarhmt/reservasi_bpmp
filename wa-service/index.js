@@ -17,12 +17,14 @@ const {
   useMultiFileAuthState,
   DisconnectReason,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
 } = require("@whiskeysockets/baileys");
 
 const express = require("express");
 const qrcode = require("qrcode-terminal");
 const pino = require("pino");
 const NodeCache = require("node-cache");
+const fs = require("fs/promises");
 
 const PORT = Number(process.env.WA_PORT || 3001);
 const TOKEN = process.env.WA_SERVICE_TOKEN || "";
@@ -38,6 +40,36 @@ let sock = null;
 let isReady = false;
 let isInitializing = false;
 let initPromise = null;
+let reconnectAttempts = 0;
+let reconnectTimer = null;
+let lastGoodVersion = null;
+
+async function resolveWaVersion() {
+  const fetchers = [
+    ["WA Web", fetchLatestWaWebVersion],
+    ["Baileys", fetchLatestBaileysVersion],
+  ].filter(([, fetchVersion]) => typeof fetchVersion === "function");
+
+  for (const [source, fetchVersion] of fetchers) {
+    const result = await fetchVersion();
+    console.log(
+      `ℹ️  Versi WA dari ${source}: ${result.version?.join(".")} (isLatest: ${result.isLatest})`
+    );
+
+    if (result.isLatest && result.version) {
+      lastGoodVersion = result.version;
+      return lastGoodVersion;
+    }
+  }
+
+  if (lastGoodVersion) {
+    console.log(`ℹ️  Memakai versi WA terakhir yang valid: ${lastGoodVersion.join(".")}`);
+  } else {
+    console.log("⚠️  Tidak dapat mengambil versi WA terbaru, memakai default Baileys.");
+  }
+
+  return lastGoodVersion;
+}
 
 async function startSock() {
   if (isInitializing) {
@@ -50,19 +82,20 @@ async function startSock() {
   initPromise = (async () => {
     try {
       const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
-      const { version } = await fetchLatestBaileysVersion();
+      const version = await resolveWaVersion();
 
       sock = makeWASocket({
-        version,
+        ...(version ? { version } : {}),
         logger: pino({ level: "silent" }),
         auth: state,
         msgRetryCounterCache,
         printQRInTerminal: false,
+        qrTimeout: 5 * 60 * 1000,
       });
 
       sock.ev.on("creds.update", saveCreds);
 
-      sock.ev.on("connection.update", (update) => {
+      sock.ev.on("connection.update", async (update) => {
         const { connection, lastDisconnect, qr } = update;
 
         if (qr) {
@@ -72,32 +105,72 @@ async function startSock() {
 
         if (connection === "open") {
           isReady = true;
+          reconnectAttempts = 0;
           console.log("✅ WhatsApp siap digunakan.");
         }
 
         if (connection === "close") {
           isReady = false;
+          sock = null;
+          reconnectAttempts += 1;
 
           const statusCode = lastDisconnect?.error?.output?.statusCode;
-          const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
+          const needsNewQr = [
+            DisconnectReason.loggedOut,
+            DisconnectReason.badSession,
+            DisconnectReason.forbidden,
+            DisconnectReason.multideviceMismatch,
+          ].includes(statusCode);
 
-          console.log("⚠️  Koneksi terputus.", shouldReconnect ? "Menyambung ulang..." : "Sudah logout, scan QR ulang.");
+          console.log(
+            `⚠️  Koneksi terputus (status ${statusCode ?? "unknown"}).`,
+            statusCode === 405
+              ? "Versi WA Web ditolak server, mencoba lagi dengan versi terbaru..."
+              : needsNewQr
+                ? "Sesi direset, QR baru akan muncul..."
+                : "Menyambung ulang..."
+          );
 
-          if (shouldReconnect) {
-            setTimeout(() => startSock(), 5000);
+          if (reconnectTimer) {
+            return;
           }
+
+          const reconnectDelay = needsNewQr
+            ? 1000
+            : statusCode === 405
+              ? 30000
+              : Math.min(5000 * 2 ** (reconnectAttempts - 1), 60000);
+
+          reconnectTimer = setTimeout(async () => {
+            reconnectTimer = null;
+
+            if (needsNewQr) {
+              try {
+                await fs.rm(AUTH_DIR, { recursive: true, force: true });
+              } catch (err) {
+                console.error("❌ Gagal menghapus sesi lama:", err.message);
+              }
+
+              reconnectAttempts = 0;
+            }
+
+            startSock();
+          }, reconnectDelay);
         }
       });
-
-      isInitializing = false;
-      initPromise = null;
     } catch (err) {
       console.error("❌ Gagal inisialisasi:", err.message);
+      console.log("🔄 Coba lagi dalam 10 detik...");
+
+      if (!reconnectTimer) {
+        reconnectTimer = setTimeout(() => {
+          reconnectTimer = null;
+          startSock();
+        }, 10000);
+      }
+    } finally {
       isInitializing = false;
       initPromise = null;
-
-      console.log("🔄 Coba lagi dalam 10 detik...");
-      setTimeout(() => startSock(), 10000);
     }
   })();
 
@@ -167,7 +240,9 @@ app.post("/send", requireToken, async (req, res) => {
   const { to, message, image_url: imageUrl, image } = req.body || {};
 
   if (!to || !message) {
-    return res.status(422).json({ success: false, message: "Field 'to' dan 'message' wajib diisi." });
+    return res
+      .status(422)
+      .json({ success: false, message: "Field 'to' dan 'message' wajib diisi." });
   }
 
   if (!isReady || !sock) {
@@ -205,7 +280,7 @@ process.on("unhandledRejection", (err) => {
 });
 
 startSock().then(() => {
-  app.listen(PORT, () => {
+  app.listen(PORT, "127.0.0.1", () => {
     console.log(`🚀 wa-service berjalan di http://127.0.0.1:${PORT}`);
   });
 });

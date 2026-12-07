@@ -35,9 +35,9 @@ class WhatsAppService
         $countryCode = (string) config('whatsapp.country_code', '62');
 
         if (str_starts_with($digits, '0')) {
-            $digits = $countryCode.substr($digits, 1);
+            $digits = $countryCode . substr($digits, 1);
         } elseif (str_starts_with($digits, '8')) {
-            $digits = $countryCode.$digits;
+            $digits = $countryCode . $digits;
         }
 
         return $digits;
@@ -72,7 +72,7 @@ class WhatsAppService
             $response = Http::withToken((string) config('whatsapp.token'))
                 ->acceptJson()
                 ->timeout((int) config('whatsapp.timeout', 15))
-                ->post(rtrim((string) config('whatsapp.service_url'), '/').'/send', $payload);
+                ->post(rtrim((string) config('whatsapp.service_url'), '/') . '/send', $payload);
         } catch (ConnectionException $e) {
             Log::warning('Layanan WhatsApp tidak dapat dihubungi.', [
                 'phone' => $target,
@@ -82,11 +82,11 @@ class WhatsAppService
             return ['ok' => false, 'error' => 'Layanan WhatsApp tidak dapat dihubungi.'];
         }
 
-        if (! $response->successful() || $response->json('success') === false) {
+        if (!$response->successful() || $response->json('success') === false) {
             return [
                 'ok' => false,
                 'error' => $response->json('message')
-                    ?? 'Layanan WhatsApp menolak permintaan (HTTP '.$response->status().').',
+                    ?? 'Layanan WhatsApp menolak permintaan (HTTP ' . $response->status() . ').',
             ];
         }
 

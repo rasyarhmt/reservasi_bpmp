@@ -4,12 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\Reservation;
 use App\Services\CheckoutService;
+use App\Services\ReservationCancellationService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 class ReservationOpsController extends Controller
 {
-    public function __construct(private readonly CheckoutService $checkoutService) {}
+    public function __construct(
+        private readonly CheckoutService $checkoutService,
+        private readonly ReservationCancellationService $cancellationService,
+    ) {}
 
     public function checkIn(Reservation $reservation): RedirectResponse
     {
@@ -23,7 +29,7 @@ class ReservationOpsController extends Controller
         }
 
         $reservation->update(['status' => 'checked_in']);
-        $this->updateRoomStatus($reservation, 'occupied');
+        $reservation->syncFacilityStatuses();
 
         return back()->with('success', "Check-in {$reservation->booking_code} berhasil.");
     }
@@ -43,10 +49,35 @@ class ReservationOpsController extends Controller
         return back()->with('success', $message);
     }
 
-    private function updateRoomStatus(Reservation $reservation, string $status): void
+    /**
+     * Batalkan reservasi. Admin boleh membatalkan reservasi yang masih
+     * dipesan maupun sedang inap; pelanggan hanya reservasi miliknya sendiri
+     * yang belum diproses (masih berstatus booked).
+     */
+    public function cancel(Request $request, Reservation $reservation): RedirectResponse
     {
-        $reservation->items()
-            ->where('item_type', 'room')
-            ->each(fn ($item) => $item->room?->update(['status' => $status]));
+        $user = $request->user();
+
+        if (! $user->isAdmin()) {
+            if ($reservation->customer_id !== $user->id) {
+                abort(403);
+            }
+
+            if ($reservation->status !== 'booked') {
+                return back()->with('error', 'Reservasi yang sudah diproses tidak dapat dibatalkan. Hubungi admin.');
+            }
+        }
+
+        $validated = $request->validate([
+            'cancellation_reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $this->cancellationService->cancel($reservation, $user, $validated['cancellation_reason'] ?? null);
+        } catch (ValidationException $exception) {
+            return back()->with('error', $exception->validator->errors()->first());
+        }
+
+        return back()->with('success', "Reservasi {$reservation->booking_code} dibatalkan.");
     }
 }

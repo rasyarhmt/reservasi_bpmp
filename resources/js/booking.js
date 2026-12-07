@@ -166,6 +166,14 @@ export function hallBooking(payload) {
             return this.bookedDates.includes(this.form.hall_date);
         },
 
+        get hourlyRate() {
+            return Number(this.hall?.hourly_rate ?? 0);
+        },
+
+        get hours() {
+            return Number(this.hall?.hours ?? 8);
+        },
+
         get dateLabel() {
             if (!this.form.hall_date) return '—';
             return new Date(this.form.hall_date + 'T00:00:00').toLocaleDateString('id-ID', {
@@ -177,7 +185,7 @@ export function hallBooking(payload) {
 
         get total() {
             if (!this.hall || !this.form.hall_date || this.isDateBooked) return 0;
-            return Number(this.hall.daily_rate);
+            return this.hourlyRate * this.hours;
         },
 
         get downPaymentAmount() {

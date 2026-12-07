@@ -23,6 +23,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'total_paid',
     'payment_proof',
     'created_by',
+    'cancelled_at',
+    'cancelled_by',
+    'cancellation_reason',
 ])]
 class Reservation extends Model
 {
@@ -39,6 +42,7 @@ class Reservation extends Model
             'down_payment_amount' => 'decimal:2',
             'total_amount' => 'decimal:2',
             'total_paid' => 'decimal:2',
+            'cancelled_at' => 'datetime',
         ];
     }
 
@@ -52,6 +56,11 @@ class Reservation extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
     public function customerLabel(): string
     {
         return $this->customer?->name ?? $this->customer_name ?? 'Walk-in';
@@ -59,11 +68,11 @@ class Reservation extends Model
 
     public function paymentProofUrl(): ?string
     {
-        if (!$this->payment_proof) {
+        if (! $this->payment_proof) {
             return null;
         }
 
-        return asset('storage/' . $this->payment_proof);
+        return asset('storage/'.$this->payment_proof);
     }
 
     public function items(): HasMany
@@ -81,6 +90,19 @@ class Reservation extends Model
         return $this->hasMany(PaymentTransaction::class);
     }
 
+    /**
+     * Selaraskan status kamar dan aula setelah status reservasi berubah.
+     */
+    public function syncFacilityStatuses(): void
+    {
+        $this->loadMissing(['items.room', 'items.hall']);
+
+        foreach ($this->items as $item) {
+            $item->room?->syncOperationalStatus();
+            $item->hall?->syncOperationalStatus();
+        }
+    }
+
     public function lateCharge(): float
     {
         return (float) ($this->checkoutLog?->total_late_charge ?? 0);
@@ -95,7 +117,7 @@ class Reservation extends Model
     {
         $log = $this->checkoutLog;
 
-        if (!$log || (float) $log->late_hours <= 0 || (float) $log->total_late_charge <= 0) {
+        if (! $log || (float) $log->late_hours <= 0 || (float) $log->total_late_charge <= 0) {
             return [];
         }
 
@@ -116,11 +138,11 @@ class Reservation extends Model
                 $word = $type === 'room' ? 'kamar' : 'aula';
 
                 return [
-                    'label' => "Denda {$word} ({$hours} jam × Rp" . number_format($rate, 0, ',', '.') . ' × ' . $grouped->count() . " {$word})",
+                    'label' => "Denda {$word} ({$hours} jam × Rp".number_format($rate, 0, ',', '.').' × '.$grouped->count()." {$word})",
                     'amount' => (float) $hours * $rate * $grouped->count(),
                 ];
             })
-            ->filter(fn(?array $line) => $line !== null)
+            ->filter(fn (?array $line) => $line !== null)
             ->values()
             ->all();
     }
@@ -128,10 +150,10 @@ class Reservation extends Model
     public function costBreakdowns(): array
     {
         return $this->items
-            ->map(fn(ReservationItem $item): array => [
+            ->map(fn (ReservationItem $item): array => [
                 'item_type' => $item->item_type,
                 'name' => $item->item_type === 'room'
-                    ? 'Kamar ' . ($item->room?->room_number ?? '-')
+                    ? 'Kamar '.($item->room?->room_number ?? '-')
                     : ($item->hall?->hall_name ?? 'Aula'),
                 'components' => $item->costComponents(),
             ])
@@ -188,14 +210,14 @@ class Reservation extends Model
             return 'Lunas';
         }
 
-        if ($this->payment_scheme !== 'dp') {
-            return 'Lunas';
+        if ($this->payment_scheme === 'dp') {
+            if ($this->down_payment_amount !== null) {
+                return 'DP Rp'.number_format((float) $this->down_payment_amount, 0, ',', '.');
+            }
+
+            return 'DP';
         }
 
-        if ($this->down_payment_amount !== null) {
-            return 'DP Rp' . number_format((float) $this->down_payment_amount, 0, ',', '.');
-        }
-
-        return 'DP';
+        return 'Belum Lunas';
     }
 }

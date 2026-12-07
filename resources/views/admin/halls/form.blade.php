@@ -70,7 +70,8 @@
                             <div>
                                 <x-label for="cost_components">Komponen Biaya per Hari</x-label>
                                 <p class="text-sm text-muted-foreground">
-                                    Harga sewa dan tarif denda per jam dihitung otomatis dari total komponen.
+                                    Total komponen adalah biaya per hari. Harga sewa per jam = total ÷ 8 jam,
+                                    lalu total per hari = tarif per jam × 8 jam.
                                 </p>
                             </div>
                             <x-button type="button" variant="outline" size="sm" x-on:click="addComponent()">+ Komponen</x-button>
@@ -97,14 +98,18 @@
 
                         <div class="space-y-1 border-t pt-3 text-sm">
                             <div class="flex items-center justify-between">
-                                <span class="font-medium">Harga sewa / hari</span>
+                                <span class="font-medium">Harga sewa / jam</span>
+                                <span class="font-semibold"
+                                    x-text="'Rp' + new Intl.NumberFormat('id-ID').format(Math.round(hourly))"></span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="font-medium">Total sewa / hari (8 jam)</span>
                                 <span class="font-semibold"
                                     x-text="'Rp' + new Intl.NumberFormat('id-ID').format(Math.round(total))"></span>
                             </div>
-                            <div class="flex items-center justify-between text-muted-foreground">
-                                <span>Denda keterlambatan / jam</span>
-                                <span x-text="'Rp' + new Intl.NumberFormat('id-ID').format(Math.round(hourly))"></span>
-                            </div>
+                            <p class="text-xs text-muted-foreground">
+                                Denda keterlambatan memakai tarif per jam yang sama.
+                            </p>
                         </div>
                     </div>
 

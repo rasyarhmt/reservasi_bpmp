@@ -27,7 +27,7 @@
             <x-card>
                 <x-card-header>
                     <x-card-title class="text-base">Aula</x-card-title>
-                    <x-card-description>Reservasi sewa aula per jam untuk pelanggan di lokasi.</x-card-description>
+                    <x-card-description>Reservasi sewa aula per hari (tarif per jam × 8 jam operasional) untuk pelanggan di lokasi.</x-card-description>
                 </x-card-header>
                 <x-card-content class="pb-6">
                     <x-button href="{{ route('walkin.hall') }}">Reservasi Aula →</x-button>

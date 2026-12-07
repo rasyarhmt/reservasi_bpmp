@@ -105,7 +105,7 @@
                     @endforeach
                 </select>
                 <p class="text-xs text-muted-foreground">
-                    Tarif <span x-text="rupiah(dailyRate)">{{ $preview['hallTotal'] ?? 'Rp0' }}</span>/hari ·
+                    Tarif <span x-text="rupiah(hourlyRate)">{{ $preview['hallHourly'] ?? 'Rp0' }}</span>/jam ·
                     {{ $halls->first()?->operational_start ?? '08:00' }}–{{ $halls->first()?->operational_end ?? '16:00' }} WITA
                 </p>
             </div>
@@ -157,10 +157,18 @@
 
             <div x-show="mode === 'hall'" x-cloak class="mt-6 space-y-4">
                 <div class="flex items-baseline justify-between gap-4 text-sm">
-                    <span class="text-muted-foreground">
-                        Tarif per hari
-                    </span>
-                    <span class="font-medium tabular-nums" x-text="rupiah(dailyRate)">{{ $preview['hallTotal'] ?? 'Rp0' }}</span>
+                    <span class="text-muted-foreground">Tarif per jam</span>
+                    <span class="font-medium tabular-nums" x-text="rupiah(hourlyRate)">{{ $preview['hallHourly'] ?? 'Rp0' }}</span>
+                </div>
+
+                <div class="flex items-baseline justify-between gap-4 text-sm">
+                    <span class="text-muted-foreground">Durasi sewa per hari</span>
+                    <span><span x-text="hallHours">{{ $preview['hallHours'] ?? 8 }}</span> jam</span>
+                </div>
+
+                <div class="flex items-baseline justify-between gap-4 text-sm">
+                    <span class="text-muted-foreground">Total per hari</span>
+                    <span class="font-medium tabular-nums" x-text="rupiah(hallTotal)">{{ $preview['hallTotal'] ?? 'Rp0' }}</span>
                 </div>
 
                 <p class="text-xs leading-relaxed text-muted-foreground">

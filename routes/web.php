@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\UserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CashierController;
 use App\Http\Controllers\CatalogController;
@@ -11,6 +10,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\ReservationOpsController;
 use App\Http\Controllers\RoomController;
+use App\Http\Controllers\UserController;
 use App\Http\Controllers\WalkInBookingController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,12 +24,12 @@ Route::middleware('guest')->group(function (): void {
 });
 
 Route::middleware('auth')->group(function (): void {
-    Route::get('/katalog', [CatalogController::class, 'index'])->name('katalog');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'show'])->name('dashboard');
     Route::get('/reservasi', [ReservationController::class, 'index'])->name('reservations.index');
 
     Route::middleware('role:admin')->group(function (): void {
+        Route::get('/katalog', [CatalogController::class, 'index'])->name('katalog');
         Route::get('/reservasi/baru', [WalkInBookingController::class, 'chooser'])->name('walkin.chooser');
         Route::get('/reservasi/baru/kamar', [WalkInBookingController::class, 'roomForm'])->name('walkin.room');
         Route::get('/reservasi/baru/kamar/ketersediaan', [WalkInBookingController::class, 'roomAvailability'])->name('walkin.room.availability');
@@ -66,5 +66,7 @@ Route::middleware('auth')->group(function (): void {
         Route::put('/profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
     });
 
+    Route::post('/reservasi/{reservation}/cancel', [ReservationOpsController::class, 'cancel'])
+        ->name('reservations.cancel');
     Route::get('/reservasi/{reservation}', [ReservationController::class, 'show'])->name('reservations.show');
 });

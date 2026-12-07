@@ -78,8 +78,8 @@
                             <x-input-error name="customer_name" />
                         </div>
                         <div class="space-y-2">
-                            <x-label>No. HP <span class="font-normal text-muted-foreground">(opsional)</span></x-label>
-                            <x-input name="customer_phone" value="{{ old('customer_phone') }}" />
+                            <x-label>No. HP</x-label>
+                            <x-input name="customer_phone" type="tel" value="{{ old('customer_phone') }}" required />
                             <x-input-error name="customer_phone" />
                         </div>
                     </div>

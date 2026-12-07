@@ -105,6 +105,28 @@
                     </x-card>
                 @endif
 
+                @if ($reservation->status === 'cancelled')
+                    <x-card>
+                        <x-card-header>
+                            <x-card-title class="text-base">Pembatalan</x-card-title>
+                        </x-card-header>
+                        <x-card-content class="space-y-2 pb-6 text-sm text-muted-foreground">
+                            <div class="flex justify-between gap-4">
+                                <span>Dibatalkan pada</span>
+                                <span>{{ $reservation->cancelled_at?->format('d M Y H:i') ?? '—' }}</span>
+                            </div>
+                            <div class="flex justify-between gap-4">
+                                <span>Oleh</span>
+                                <span>{{ $reservation->cancelledBy?->name ?? 'Sistem' }}</span>
+                            </div>
+                            <div class="flex justify-between gap-4">
+                                <span>Alasan</span>
+                                <span class="text-right">{{ $reservation->cancellation_reason ?: '—' }}</span>
+                            </div>
+                        </x-card-content>
+                    </x-card>
+                @endif
+
                 <x-card>
                     <x-card-header>
                         <x-card-title class="text-base">Riwayat Pembayaran</x-card-title>
@@ -167,6 +189,31 @@
                             <x-button href="{{ route('cashier.show', $reservation) }}" class="w-full">
                                 Buka Kasir
                             </x-button>
+                        </x-card-content>
+                    </x-card>
+                @endif
+
+                @if (
+                    (auth()->user()->isAdmin() && in_array($reservation->status, ['booked', 'checked_in'], true))
+                    || (! auth()->user()->isAdmin() && $reservation->customer_id === auth()->id() && $reservation->status === 'booked')
+                )
+                    <x-card>
+                        <x-card-header>
+                            <x-card-title class="text-base">Batalkan Reservasi</x-card-title>
+                            <x-card-description>Reservasi yang dibatalkan tidak dapat dikembalikan.</x-card-description>
+                        </x-card-header>
+                        <x-card-content class="pb-6">
+                            <form method="POST" action="{{ route('reservations.cancel', $reservation) }}" class="space-y-3"
+                                onsubmit="return confirm('Batalkan reservasi {{ $reservation->booking_code }}?')">
+                                @csrf
+                                <div class="space-y-2">
+                                    <x-label for="cancellation_reason">Alasan (opsional)</x-label>
+                                    <x-input id="cancellation_reason" name="cancellation_reason"
+                                        placeholder="Mis. bukti transfer tidak cocok" />
+                                    <x-input-error name="cancellation_reason" />
+                                </div>
+                                <x-button type="submit" variant="destructive" class="w-full">Batalkan Reservasi</x-button>
+                            </form>
                         </x-card-content>
                     </x-card>
                 @endif

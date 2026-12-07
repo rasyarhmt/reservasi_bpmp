@@ -153,7 +153,30 @@
                 </x-card>
             </div>
 
-            <aside class="lg:sticky lg:top-20 lg:self-start">
+            <aside class="space-y-6 lg:sticky lg:top-20 lg:self-start">
+                @if ($reservation->status === 'cancelled')
+                    <x-card class="border-destructive/40">
+                        <x-card-header>
+                            <x-card-title class="text-base">Reservasi Dibatalkan</x-card-title>
+                        </x-card-header>
+                        <x-card-content class="space-y-2 pb-6 text-sm text-muted-foreground">
+                            <div class="flex justify-between gap-4">
+                                <span>Dibatalkan pada</span>
+                                <span>{{ $reservation->cancelled_at?->format('d M Y H:i') ?? '—' }}</span>
+                            </div>
+                            <div class="flex justify-between gap-4">
+                                <span>Oleh</span>
+                                <span>{{ $reservation->cancelledBy?->name ?? 'Sistem' }}</span>
+                            </div>
+                            <div class="flex justify-between gap-4">
+                                <span>Alasan</span>
+                                <span class="text-right">{{ $reservation->cancellation_reason ?: '—' }}</span>
+                            </div>
+                        </x-card-content>
+                    </x-card>
+                @endif
+
+                @if ($reservation->status !== 'cancelled')
                 <x-card>
                     <x-card-header>
                         <x-card-title class="text-base">Terima Pembayaran</x-card-title>
@@ -210,6 +233,32 @@
                         @endif
                     </x-card-content>
                 </x-card>
+                @endif
+
+                @if (in_array($reservation->status, ['booked', 'checked_in'], true))
+                    <x-card class="border-destructive/40">
+                        <x-card-header>
+                            <x-card-title class="text-base">Tolak / Batalkan Reservasi</x-card-title>
+                            <x-card-description>
+                                Gunakan bila bukti transfer tidak cocok atau reservasi harus dibatalkan.
+                            </x-card-description>
+                        </x-card-header>
+                        <x-card-content class="pb-6">
+                            <form method="POST" action="{{ route('reservations.cancel', $reservation) }}"
+                                class="space-y-3"
+                                onsubmit="return confirm('Batalkan reservasi {{ $reservation->booking_code }}?')">
+                                @csrf
+                                <div class="space-y-2">
+                                    <x-label for="cancellation_reason">Alasan (opsional)</x-label>
+                                    <x-input id="cancellation_reason" name="cancellation_reason"
+                                        placeholder="Mis. bukti transfer tidak cocok" />
+                                    <x-input-error name="cancellation_reason" />
+                                </div>
+                                <x-button type="submit" variant="destructive" class="w-full">Batalkan Reservasi</x-button>
+                            </form>
+                        </x-card-content>
+                    </x-card>
+                @endif
             </aside>
         </div>
     </div>

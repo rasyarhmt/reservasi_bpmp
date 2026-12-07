@@ -17,7 +17,7 @@
             <div>
                 <h1 class="text-2xl font-semibold tracking-tight">Reservasi Aula</h1>
                 <p class="text-sm text-muted-foreground">
-                    Pilih tanggal pemakaian aula. Operasional 08:00–16:00, tarif per hari dihitung otomatis.
+                    Pilih tanggal pemakaian aula. Operasional 08:00–16:00, total per hari = tarif per jam × 8 jam.
                 </p>
             </div>
             <x-button href="{{ route('booking.create') }}" variant="outline" size="sm">← Pilih Lainnya</x-button>
@@ -73,7 +73,8 @@
                             <div class="rounded-md border border-input bg-muted/40 px-3 py-2">
                                 <p class="text-sm font-medium">{{ $hall->hall_name }}</p>
                                 <p class="text-xs text-muted-foreground">
-                                    Rp{{ number_format($hall->dailyRate(), 2, ',', '.') }}/hari ·
+                                    Rp{{ number_format($hall->hourlyRate(), 2, ',', '.') }}/jam ·
+                                    Rp{{ number_format($hall->dailyRate(), 2, ',', '.') }}/hari (8 jam) ·
                                     {{ $hall->operational_start }}–{{ $hall->operational_end }} ·
                                     kapasitas {{ $hall->capacity }} orang
                                 </p>
@@ -130,7 +131,15 @@
                             <span>{{ $hall?->operational_start ?? '08:00' }}–{{ $hall?->operational_end ?? '16:00' }}</span>
                         </div>
                         <div class="flex justify-between">
-                            <span class="text-muted-foreground">Total</span>
+                            <span class="text-muted-foreground">Tarif per jam</span>
+                            <span>Rp{{ number_format($hall?->hourlyRate() ?? 0, 2, ',', '.') }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-muted-foreground">Durasi sewa</span>
+                            <span>8 jam (1 hari)</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-muted-foreground">Total per hari</span>
                             <span class="font-medium" x-text="rupiah(total)"></span>
                         </div>
                         <div class="flex justify-between">
