@@ -193,10 +193,7 @@
                     </x-card>
                 @endif
 
-                @if (
-                    (auth()->user()->isAdmin() && in_array($reservation->status, ['booked', 'checked_in'], true))
-                    || (! auth()->user()->isAdmin() && $reservation->customer_id === auth()->id() && $reservation->status === 'booked')
-                )
+                @if (auth()->user()->isAdmin() && in_array($reservation->status, ['booked', 'checked_in'], true))
                     <x-card>
                         <x-card-header>
                             <x-card-title class="text-base">Batalkan Reservasi</x-card-title>

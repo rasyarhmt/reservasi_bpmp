@@ -81,7 +81,7 @@ class ReservationCancellationTest extends TestCase
         ], $admin);
     }
 
-    public function test_customer_can_cancel_own_booked_reservation(): void
+    public function test_customer_cannot_cancel_own_booked_reservation(): void
     {
         $customer = User::factory()->create();
         $reservation = $this->createReservation(['customer_id' => $customer->id]);
@@ -90,9 +90,9 @@ class ReservationCancellationTest extends TestCase
             ->post(route('reservations.cancel', $reservation), [
                 'cancellation_reason' => 'Rencana berubah',
             ])
-            ->assertRedirect();
+            ->assertForbidden();
 
-        $this->assertSame('cancelled', $reservation->fresh()->status);
+        $this->assertSame('booked', $reservation->fresh()->status);
     }
 
     public function test_customer_cannot_cancel_another_customers_reservation(): void
@@ -118,7 +118,7 @@ class ReservationCancellationTest extends TestCase
 
         $this->actingAs($customer)
             ->post(route('reservations.cancel', $reservation))
-            ->assertRedirect();
+            ->assertForbidden();
 
         $this->assertSame('checked_in', $reservation->fresh()->status);
     }

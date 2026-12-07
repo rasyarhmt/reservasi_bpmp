@@ -50,30 +50,17 @@ class ReservationOpsController extends Controller
     }
 
     /**
-     * Batalkan reservasi. Admin boleh membatalkan reservasi yang masih
-     * dipesan maupun sedang inap; pelanggan hanya reservasi miliknya sendiri
-     * yang belum diproses (masih berstatus booked).
+     * Batalkan reservasi. Hanya admin yang dapat membatalkan, baik reservasi
+     * yang masih dipesan maupun sedang inap.
      */
     public function cancel(Request $request, Reservation $reservation): RedirectResponse
     {
-        $user = $request->user();
-
-        if (! $user->isAdmin()) {
-            if ($reservation->customer_id !== $user->id) {
-                abort(403);
-            }
-
-            if ($reservation->status !== 'booked') {
-                return back()->with('error', 'Reservasi yang sudah diproses tidak dapat dibatalkan. Hubungi admin.');
-            }
-        }
-
         $validated = $request->validate([
             'cancellation_reason' => ['nullable', 'string', 'max:255'],
         ]);
 
         try {
-            $this->cancellationService->cancel($reservation, $user, $validated['cancellation_reason'] ?? null);
+            $this->cancellationService->cancel($reservation, $request->user(), $validated['cancellation_reason'] ?? null);
         } catch (ValidationException $exception) {
             return back()->with('error', $exception->validator->errors()->first());
         }

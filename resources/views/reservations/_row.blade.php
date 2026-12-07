@@ -108,19 +108,6 @@
                 @endif
             @endif
 
-            @if (! auth()->user()->isAdmin() && $reservation->customer_id === auth()->id() && $reservation->status === 'booked')
-                <form method="POST" action="{{ route('reservations.cancel', $reservation) }}"
-                    onsubmit="return confirm('Batalkan reservasi {{ $reservation->booking_code }}?')">
-                    @csrf
-                    <x-button type="submit" variant="ghost" size="icon-sm" title="Batalkan reservasi">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M18 6 6 18" />
-                            <path d="m6 6 12 12" />
-                        </svg>
-                    </x-button>
-                </form>
-            @endif
-
             @if ($reservation->paymentProofUrl())
                 <x-button href="{{ $reservation->paymentProofUrl() }}" target="_blank" rel="noopener" variant="ghost" size="icon-sm" title="Bukti transfer">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

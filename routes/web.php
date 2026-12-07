@@ -43,6 +43,8 @@ Route::middleware('auth')->group(function (): void {
             ->name('reservations.check-in');
         Route::post('/reservasi/{reservation}/check-out', [ReservationOpsController::class, 'checkOut'])
             ->name('reservations.check-out');
+        Route::post('/reservasi/{reservation}/cancel', [ReservationOpsController::class, 'cancel'])
+            ->name('reservations.cancel');
         Route::get('/kasir/{reservation}', [CashierController::class, 'show'])->name('cashier.show');
         Route::post('/kasir/{reservation}/bayar', [CashierController::class, 'pay'])->name('cashier.pay');
         Route::get('/kamar/{room}', [RoomController::class, 'show'])->name('rooms.show');
@@ -66,7 +68,5 @@ Route::middleware('auth')->group(function (): void {
         Route::put('/profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
     });
 
-    Route::post('/reservasi/{reservation}/cancel', [ReservationOpsController::class, 'cancel'])
-        ->name('reservations.cancel');
     Route::get('/reservasi/{reservation}', [ReservationController::class, 'show'])->name('reservations.show');
 });
